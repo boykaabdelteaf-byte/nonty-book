@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book of Memories — Nonty</title>
+  <style>
+    :root {
+      --bg: #12090c;
+      --wine: #4b1523;
+      --wine-dark: #2a0a13;
+      --paper: #fbf3e4;
+      --paper-edge: #e6d5b8;
+      --ink: #2a1816;
+      --gold: #e6be8a;
+      --rose: #ff7aa2;
+      --reader-scale: 1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(255, 122, 162, 0.14), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(230, 190, 138, 0.12), transparent 50%),
+        var(--bg);
+      color: #fff;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px 12px 60px;
+      gap: 18px;
+      overflow-x: hidden;
+    }
+
+    /* شريط ثابت في كل الشاشات */
+    .sticky-bar {
+      position: sticky;
+      top: 10px;
+      z-index: 600;
+      width: min(920px, 97vw);
+      background: rgba(30, 11, 18, 0.95);
+      border: 1px solid rgba(230, 190, 138, 0.42);
+      border-radius: 999px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(10px);
+    }
+
+    .audio-title {
+      font-size: 13px;
+      color: var(--gold);
+      white-space: nowrap;
+      font-weight: 700;
+    }
+
+    .play-btn, .bar-btn {
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+    .play-btn:hover, .bar-btn:hover { transform: scale(1.04); }
+
+    .play-btn {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--rose), var(--gold));
+      color: #1b090e;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .bar-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff5ea;
+      border: 1px solid rgba(230, 190, 138, 0.35);
+      padding: 7px 12px;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+
+    .seek {
+      flex: 1;
+      min-width: 110px;
+      accent-color: var(--rose);
+      cursor: pointer;
+    }
+
+    .time {
+      font-size: 12px;
+      color: #f3dfd6;
+      font-variant-numeric: tabular-nums;
+      min-width: 78px;
+      text-align: center;
+    }
+
+    /* الغلاف قبل فتح الكتاب */
+    .cover-wrap {
+      perspective: 1800px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      margin-top: 10px;
+      transform: scale(var(--reader-scale));
+      transform-origin: top center;
+      transition: transform 0.25s ease;
+    }
+
+    .book-cover {
+      width: min(410px, 90vw);
+      aspect-ratio: 3 / 4.2;
+      border-radius: 8px 22px 22px 8px;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,0.08), transparent 40%),
+        linear-gradient(160deg, var(--wine), var(--wine-dark));
+      border: 1px solid rgba(230, 190, 138, 0.45);
+      box-shadow:
+        -10px 0 0 #1d060d,
+        0 28px 60px rgba(0, 0, 0, 0.7),
+        inset 0 0 40px rgba(0, 0, 0, 0.35);
+      padding: 36px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .cover-kicker {
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--gold);
+      text-transform: uppercase;
+    }
+
+    .cover-title {
+      font-size: clamp(32px, 7vw, 46px);
+      line-height: 1.1;
+      font-family: Georgia, "Times New Roman", serif;
+      color: #fff5ea;
+    }
+
+    .cover-names {
+      font-size: 20px;
+      color: var(--gold);
+      margin-top: 10px;
+    }
+
+    .cover-date {
+      font-size: 13px;
+      color: #f6d5df;
+      margin-top: 6px;
+    }
+
+    .open-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 13px 28px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #240911;
+      background: linear-gradient(90deg, #ffd6e2, var(--gold));
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(255, 122, 162, 0.28);
+      transition: transform 0.2s ease;
+    }
+    .open-btn:hover { transform: scale(1.04); }
+
+    /* الكتاب المفتوح */
+    .reader {
+      display: none;
+      width: min(920px, 97vw);
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      transform: scale(var(--reader-scale));
+      transform-origin: top center;
+      transition: transform 0.25s ease;
+    }
+    .reader.active { display: flex; }
+
+    .book-stage {
+      width: 100%;
+      perspective: 2200px;
+    }
+
+    .page-card {
+      width: 100%;
+      min-height: 510px;
+      background:
+        linear-gradient(90deg, rgba(0,0,0,0.08), transparent 6%, transparent 94%, rgba(0,0,0,0.08)),
+        var(--paper);
+      color: var(--ink);
+      border-radius: 14px;
+      border: 1px solid var(--paper-edge);
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+      padding: 34px 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform-origin: center;
+      transition: transform 0.45s ease, opacity 0.35s ease;
+    }
+
+    .page-card.flipping {
+      transform: rotateY(-12deg) scale(0.98);
+      opacity: 0.35;
+    }
+
+    .page-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(42, 24, 22, 0.14);
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: #6b463d;
+    }
+
+    .page-heading {
+      font-size: clamp(24px, 4.2vw, 34px);
+      color: var(--wine);
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .story-quote {
+      font-size: clamp(18px, 2.6vw, 23px);
+      line-height: 1.9;
+      text-align: center;
+      max-width: 660px;
+      margin: auto;
+    }
+
+    /* العداد */
+    .counter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 12px;
+      margin: 22px 0;
+    }
+    .counter-box {
+      background: #fff;
+      border: 1px solid var(--paper-edge);
+      border-radius: 14px;
+      padding: 18px 10px;
+      text-align: center;
+      box-shadow: 0 8px 18px rgba(42, 24, 22, 0.08);
+    }
+    .counter-num {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--wine);
+      font-variant-numeric: tabular-nums;
+    }
+    .counter-lbl { font-size: 13px; color: #6c4d45; margin-top: 4px; }
+
+    /* معرض الصور */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    .photo-card {
+      background: #fff;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--paper-edge);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+    }
+    .photo-card img {
+      width: 100%;
+      height: 175px;
+      object-fit: cover;
+      background: #2b141a;
+    }
+    .photo-cap {
+      padding: 10px 12px;
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--ink);
+      text-align: center;
+    }
+
+    /* الخط الزمني */
+    .timeline-list {
+      list-style: none;
+      display: grid;
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .timeline-list li {
+      background: #fff;
+      border-right: 4px solid var(--wine);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 16px;
+      line-height: 1.6;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+    }
+
+    /* الظرف المتحرك والرسالة الأخيرة */
+    .envelope-stage {
+      margin: auto;
+      width: min(560px, 100%);
+      perspective: 1400px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      position: relative;
+      min-height: 330px;
+      justify-content: center;
+    }
+
+    .envelope-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+
+    .envelope-box.launching {
+      transform: translateY(-135px) rotateY(360deg) scale(0.82);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .envelope-icon {
+      width: 210px;
+      height: 132px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #f3d7b2, #d8ab79);
+      border: 2px solid #b8844c;
+      display: grid;
+      place-items: center;
+      font-size: 48px;
+      box-shadow: 0 16px 32px rgba(0,0,0,0.2);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .envelope-icon::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.35), transparent 55%);
+    }
+
+    .letter-modal {
+      width: 100%;
+      background: #fffaf0;
+      border: 1px solid #dfc59c;
+      border-radius: 16px;
+      padding: 26px;
+      line-height: 1.95;
+      font-size: 17px;
+      text-align: right;
+      box-shadow: 0 18px 38px rgba(0,0,0,0.16);
+      opacity: 0;
+      transform: translateY(48px) rotateX(18deg) scale(0.95);
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+      display: none;
+    }
+
+    .letter-modal.visible {
+      display: block;
+      opacity: 1;
+      transform: translateY(0) rotateX(0deg) scale(1);
+    }
+
+    /* أزرار التنقل */
+    .nav-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .nav-btn {
+      border: 1px solid rgba(230, 190, 138, 0.45);
+      background: rgba(42, 10, 19, 0.9);
+      color: #fff5ea;
+      padding: 10px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .page-indicator {
+      background: rgba(255,255,255,0.12);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+    }
+
+    /* نافذة QR Code على شكل قلب */
+    .qr-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 3, 6, 0.82);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 999;
+    }
+    .qr-backdrop.open { display: flex; }
+
+    .qr-panel {
+      width: min(430px, 95vw);
+      background: #230a12;
+      border: 1px solid rgba(230, 190, 138, 0.45);
+      border-radius: 24px;
+      padding: 24px 20px;
+      text-align: center;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.75);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .heart-qr-frame {
+      width: 260px;
+      height: 245px;
+      background: linear-gradient(155deg, #ff4d7d, #8a1635);
+      clip-path: path("M130 232 C130 232 14 156 14 77 C14 35 46 10 82 10 C106 10 122 23 130 39 C138 23 154 10 178 10 C214 10 246 35 246 77 C246 156 130 232 130 232 Z");
+      display: grid;
+      place-items: center;
+      padding-bottom: 18px;
+      filter: drop-shadow(0 12px 24px rgba(255, 77, 125, 0.4));
+    }
+
+    .heart-qr-inner {
+      width: 122px;
+      height: 122px;
+      background: #fff;
+      border-radius: 14px;
+      padding: 8px;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+    }
+
+    .heart-qr-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .qr-input {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid rgba(230, 190, 138, 0.4);
+      background: #14050a;
+      color: #fff;
+      padding: 10px 12px;
+      font-size: 13px;
+      direction: ltr;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- الشريط الثابت في كل مكان -->
+  <div class="sticky-bar">
+    <button class="play-btn" id="playBtn" title="تشغيل/إيقاف">▶</button>
+    <span class="audio-title">Nonty (من 0:22)</span>
+    <input type="range" class="seek" id="seekBar" value="0" min="0" max="100" step="0.1" />
+    <span class="time" id="timeLabel">0:22 / 0:00</span>
+    <button class="bar-btn" id="zoomBtn" type="button">🔍 تكبير</button>
+    <button class="bar-btn" id="openQrBtn" type="button">QR قلب ♥</button>
+    <audio id="bgAudio" src="song.mp3" preload="metadata"></audio>
+  </div>
+
+  <!-- الغلاف -->
+  <div class="cover-wrap" id="coverWrap">
+    <div class="book-cover">
+      <div class="cover-kicker">BOOK OF MEMORIES</div>
+      <div>
+        <div class="cover-title">Our Love<br/>Story</div>
+        <div class="cover-names">أنت &amp; Nonty ♥</div>
+        <div class="cover-date">Since 27.5.2026 • 6 شهور سوا</div>
+      </div>
+      <button class="open-btn" id="openBookBtn">افتح الكتاب ♥</button>
+    </div>
+  </div>
+
+  <!-- قارئ الصفحات -->
+  <div class="reader" id="reader">
+    <div class="book-stage">
+      <div class="page-card" id="pageCard"></div>
+    </div>
+
+    <div class="nav-controls">
+      <button class="nav-btn" id="prevBtn">السابق</button>
+      <span class="page-indicator" id="pageIndicator">1 / 8</span>
+      <button class="nav-btn" id="nextBtn">التالي</button>
+      <button class="nav-btn" id="backCoverBtn">الغلاف</button>
+    </div>
+  </div>
+
+  <!-- نافذة QR Code على شكل قلب -->
+  <div class="qr-backdrop" id="qrBackdrop">
+    <div class="qr-panel">
+      <h3 style="color:var(--gold);">QR Code لـ Nonty ♥</h3>
+      <div class="heart-qr-frame">
+        <div class="heart-qr-inner">
+          <img id="qrImg" alt="Heart QR Code" />
+        </div>
+      </div>
+      <input class="qr-input" id="qrUrlInput" type="url" placeholder="https://your-site.netlify.app" />
+      <div class="nav-controls">
+        <button class="nav-btn" id="updateQrBtn">تحديث الكود</button>
+        <button class="nav-btn" id="closeQrBtn">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const START_DATE = new Date(2026, 4, 27, 0, 0, 0); // 27.5.2026
+    const AUDIO_START_SEC = 22;
+
+    const PHOTOS = [
+      { src: "me.jpg", cap: "أول ما قلبي عرف طريقه ليكي" },
+      { src: "her.jpg", cap: "أحلى حاجة حصلتلي في حياتي — Nonty" },
+      { src: "p1.jpg", cap: "ربنا يخليكي ليا يا ست الكل" },
+      { src: "p2.jpg", cap: "هفضل سندك في كل وقت" },
+      { src: "p3.jpg", cap: "هكون دايماً أمانك وضحكتك" },
+      { src: "p4.jpg", cap: "حبنا ملوش نهاية.. وعد" },
+      { src: "p6.jpg", cap: "6 شهور سوا ومن هنا لبكرة" }
+    ];
+
+    const PAGES = [
+      {
+        tag: "Page 1",
+        title: "بداية الحكاية",
+        type: "quote",
+        text: "«من أول لحظة كان في حاجة مختلفة.. كأن وجودك كان بداية فصل جديد في حياتي. كل تفصيلة صغيرة بينا اتحولت لذكرى، وكل يوم بيعدي بيأكدلي إنك أجمل اختيار وأحلى قدر.»"
+      },
+      {
+        tag: "Page 2",
+        title: "عداد التعارف",
+        type: "counter",
+        note: "من يوم 27.5.2026 بدأ فصل جميل بينا — والعداد ده بيحسب حكايتنا لحد دلوقتي (ومعانا كمان ذكرى 29.1.2010)."
+      },
+      {
+        tag: "Page 3",
+        title: "Memories Gallery",
+        type: "gallery"
+      },
+      {
+        tag: "Page 4",
+        title: "A Promise",
+        type: "quote",
+        text: "You are my today and all of my tomorrows.\nإنتِ يومي الحلو وكل بكرة مستنيه."
+      },
+      {
+        tag: "Page 5",
+        title: "Timeline",
+        type: "timeline",
+        items: [
+          "1. أول يوم قربنا فيه من بعض وبقت الدنيا أهدى.",
+          "2. أول ضحكة فضلت في قلبي ومطلعتش.",
+          "3. ذكرى 29.1.2010 اللي ليها مكانة خاصة في الحكاية.",
+          "4. 6 شهور سوا (27.5.2026) والجاي أحلى طول ما إحنا سوا."
+        ]
+      },
+      {
+        tag: "Page 6",
+        title: "Soft Quote",
+        type: "quote",
+        text: "The Story Continues\nكل صفحة في الكتاب دي ذكرى، بس أجمل حاجة إن لسه في صفحات كتير جاية نكتبها سوا."
+      },
+      {
+        tag: "Page 7",
+        title: "رسالة قصيرة",
+        type: "quote",
+        text: "«هكون دايماً أمانك وضحكتك، وهفضل أختار قلبك كل يوم في الهدوء والزحمة، في الفرح والتعب، وفي كل فصل جديد من حكايتنا.»"
+      },
+      {
+        tag: "Page 8",
+        title: "المفاجأة الأخيرة",
+        type: "envelope"
+      }
+    ];
+
+    let currentPage = 0;
+    let letterOpen = false;
+    let counterTimer = null;
+    let hasStartedFrom22 = false;
+    let isZoomed = false;
+
+    const coverWrap = document.getElementById("coverWrap");
+    const reader = document.getElementById("reader");
+    const pageCard = document.getElementById("pageCard");
+    const pageIndicator = document.getElementById("pageIndicator");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    function calcElapsed() {
+      const now = new Date();
+      let diff = Math.max(0, Math.floor((now - START_DATE) / 1000));
+      const seconds = diff % 60;
+      diff = Math.floor(diff / 60);
+      const minutes = diff % 60;
+      diff = Math.floor(diff / 60);
+      const hours = diff % 24;
+      const totalDays = Math.floor(diff / 24);
+      const months = Math.floor(totalDays / 30);
+      const days = totalDays % 30;
+      return { months, days, hours, minutes, seconds };
+    }
+
+    function renderPage(animate = true) {
+      if (counterTimer) { clearInterval(counterTimer); counterTimer = null; }
+
+      const p = PAGES[currentPage];
+      let bodyHtml = "";
+
+      if (p.type === "quote") {
+        bodyHtml = `<div class="story-quote">${p.text.replace(/\n/g, "<br/>")}</div>`;
+      } else if (p.type === "counter") {
+        bodyHtml = `
+          <p style="text-align:center;color:#5d433c;font-size:16px;">${p.note}</p>
+          <div class="counter-grid" id="counterGrid"></div>
+        `;
+      } else if (p.type === "gallery") {
+        bodyHtml = `
+          <div class="gallery-grid">
+            ${PHOTOS.map(ph => `
+              <div class="photo-card">
+                <img src="${ph.src}" alt="${ph.cap}" onerror="this.style.opacity='0.35'" />
+                <div class="photo-cap">${ph.cap}</div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (p.type === "timeline") {
+        bodyHtml = `
+          <ul class="timeline-list">
+            ${p.items.map(it => `<li>${it}</li>`).join("")}
+          </ul>
+        `;
+      } else if (p.type === "envelope") {
+        bodyHtml = `
+          <div class="envelope-stage">
+            <div class="envelope-box ${letterOpen ? "launching" : ""}" id="envelopeBox">
+              <p style="color:#5d433c;font-size:16px;max-width:460px;text-align:center;">
+                آخر صفحة مش رسالة عادية.. اتك على الظرف يطلع لفوق ويلف ويفتح لـ <strong>Nonty</strong>.
+              </p>
+              <div class="envelope-icon">✉️</div>
+              <button class="open-btn" id="openLetterBtn" type="button">افتح الظرف ♥</button>
+            </div>
+
+            <div class="letter-modal ${letterOpen ? "visible" : ""}" id="letterModal">
+              <h3 style="color:var(--wine);margin-bottom:10px;text-align:center;">Forever Letter — Nonty</h3>
+              <p>
+                إلى حبيبتي، قلبي، ونور عيني.. إلى الإنسانة اللي غيرت ملامح أيامي وأعادت لقلبي نبضه وروحه.
+                منذ أن دخلتِ حياتي وأنا أشعر بأن كل شيء أصبح له طعم آخر وأجمل. أرى فيكِ الماضي الجميل والحاضر السعيد والمستقبل اللي أتمناه.
+              </p>
+              <p style="margin-top:12px;font-weight:700;color:var(--wine);text-align:center;">
+                You are my today and all of my tomorrows • The Story Continues ♥
+              </p>
+              <div style="text-align:center;margin-top:18px;">
+                <button class="nav-btn" id="closeLetterBtn" type="button">إغلاق الظرف</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const draw = () => {
+        pageCard.innerHTML = `
+          <div class="page-top">
+            <span>${p.tag}</span>
+            <span>Nonty • Book of Memories</span>
+          </div>
+          <h2 class="page-heading">${p.title}</h2>
+          ${bodyHtml}
+          <div style="margin-top:18px;text-align:center;font-size:12px;color:#8c6a60;">
+            صفحة ${currentPage + 1} من ${PAGES.length}
+          </div>
+        `;
+
+        if (p.type === "counter") {
+          const updateCounter = () => {
+            const t = calcElapsed();
+            const grid = document.getElementById("counterGrid");
+            if (!grid) return;
+            grid.innerHTML = `
+              <div class="counter-box"><div class="counter-num">${t.seconds}</div><div class="counter-lbl">ثواني</div></div>
+              <div class="counter-box"><div class="counter-num">${t.minutes}</div><div class="counter-lbl">دقائق</div></div>
+              <div class="counter-box"><div class="counter-num">${t.hours}</div><div class="counter-lbl">ساعات</div></div>
+              <div class="counter-box"><div class="counter-num">${t.days}</div><div class="counter-lbl">أيام</div></div>
+              <div class="counter-box"><div class="counter-num">${t.months}</div><div class="counter-lbl">شهور</div></div>
+            `;
+          };
+          updateCounter();
+          counterTimer = setInterval(updateCounter, 1000);
+        }
+
+        const openLetterBtn = document.getElementById("openLetterBtn");
+        const envelopeBox = document.getElementById("envelopeBox");
+        const letterModal = document.getElementById("letterModal");
+
+        const triggerEnvelope = () => {
+          if (!envelopeBox || !letterModal) return;
+          letterOpen = true;
+          envelopeBox.classList.add("launching");
+          setTimeout(() => {
+            letterModal.style.display = "block";
+            requestAnimationFrame(() => letterModal.classList.add("visible"));
+          }, 420);
+        };
+
+        if (openLetterBtn) openLetterBtn.onclick = triggerEnvelope;
+        if (envelopeBox) envelopeBox.onclick = triggerEnvelope;
+
+        const closeLetterBtn = document.getElementById("closeLetterBtn");
+        if (closeLetterBtn) {
+          closeLetterBtn.onclick = () => {
+            letterOpen = false;
+            renderPage(false);
+          };
+        }
+      };
+
+      if (animate) {
+        pageCard.classList.add("flipping");
+        setTimeout(() => {
+          draw();
+          pageCard.classList.remove("flipping");
+        }, 180);
+      } else {
+        draw();
+      }
+
+      pageIndicator.textContent = `${currentPage + 1} / ${PAGES.length}`;
+      prevBtn.disabled = currentPage === 0;
+      nextBtn.disabled = currentPage === PAGES.length - 1;
+    }
+
+    // زر التكبير الثابت
+    const zoomBtn = document.getElementById("zoomBtn");
+    zoomBtn.onclick = () => {
+      isZoomed = !isZoomed;
+      document.documentElement.style.setProperty("--reader-scale", isZoomed ? "1.08" : "1");
+      zoomBtn.textContent = isZoomed ? "🔎 تصغير" : "🔍 تكبير";
+    };
+
+    // فتح الكتاب وتشغيل الأغنية من الثانية 22
+    const bgAudio = document.getElementById("bgAudio");
+    function seekTo22IfNeeded() {
+      if (!hasStartedFrom22 && (!bgAudio.duration || bgAudio.duration > AUDIO_START_SEC)) {
+        try {
+          bgAudio.currentTime = AUDIO_START_SEC;
+          hasStartedFrom22 = true;
+        } catch (_) {}
+      }
+    }
+
+    document.getElementById("openBookBtn").onclick = () => {
+      coverWrap.style.display = "none";
+      reader.classList.add("active");
+      renderPage(false);
+      seekTo22IfNeeded();
+      bgAudio.play().catch(() => {});
+    };
+
+    document.getElementById("backCoverBtn").onclick = () => {
+      reader.classList.remove("active");
+      coverWrap.style.display = "flex";
+    };
+
+    prevBtn.onclick = () => { if (currentPage > 0) { currentPage--; letterOpen = false; renderPage(true); } };
+    nextBtn.onclick = () => { if (currentPage < PAGES.length - 1) { currentPage++; letterOpen = false; renderPage(true); } };
+
+    // QR Code على شكل قلب
+    const qrBackdrop = document.getElementById("qrBackdrop");
+    const qrImg = document.getElementById("qrImg");
+    const qrUrlInput = document.getElementById("qrUrlInput");
+
+    function renderHeartQr(url) {
+      const clean = (url || "").trim() || window.location.href;
+      qrUrlInput.value = clean;
+      qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=4&data=${encodeURIComponent(clean)}`;
+    }
+
+    const openQrModal = () => {
+      renderHeartQr(qrUrlInput.value || (window.location.protocol.startsWith("http") ? window.location.href : "https://museum-love-nonty.netlify.app"));
+      qrBackdrop.classList.add("open");
+    };
+
+    document.getElementById("openQrBtn").onclick = openQrModal;
+    document.getElementById("updateQrBtn").onclick = () => renderHeartQr(qrUrlInput.value);
+    document.getElementById("closeQrBtn").onclick = () => qrBackdrop.classList.remove("open");
+    qrBackdrop.onclick = (e) => { if (e.target === qrBackdrop) qrBackdrop.classList.remove("open"); };
+
+    // مشغل الصوت
+    const playBtn = document.getElementById("playBtn");
+    const seekBar = document.getElementById("seekBar");
+    const timeLabel = document.getElementById("timeLabel");
+
+    const fmt = (sec) => {
+      if (!isFinite(sec)) return "0:00";
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
+    };
+
+    bgAudio.onloadedmetadata = () => {
+      if (!hasStartedFrom22 && bgAudio.duration > AUDIO_START_SEC) {
+        bgAudio.currentTime = AUDIO_START_SEC;
+        timeLabel.textContent = `${fmt(AUDIO_START_SEC)} / ${fmt(bgAudio.duration)}`;
+      }
+    };
+
+    playBtn.onclick = () => {
+      if (bgAudio.paused) {
+        seekTo22IfNeeded();
+        bgAudio.play();
+      } else {
+        bgAudio.pause();
+      }
+    };
+    bgAudio.onplay = () => { playBtn.textContent = "❚❚"; };
+    bgAudio.onpause = () => { playBtn.textContent = "▶"; };
+    bgAudio.ontimeupdate = () => {
+      if (bgAudio.duration) {
+        seekBar.value = (bgAudio.currentTime / bgAudio.duration) * 100;
+        timeLabel.textContent = `${fmt(bgAudio.currentTime)} / ${fmt(bgAudio.duration)}`;
+      }
+    };
+    seekBar.oninput = () => {
+      hasStartedFrom22 = true;
+      if (bgAudio.duration) bgAudio.currentTime = (seekBar.value / 100) * bgAudio.duration;
+    };
+  </script>
+</body>
+</html>
